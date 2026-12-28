@@ -21,7 +21,7 @@ export default function RangeSwitcher({ kind, anchorIso, onKindChange, onAnchorC
     kind === 'day' ? 'EEEE d MMMM' : kind === 'week' ? `'${t('rangeSwitcher.weekOf')}' d MMM` : 'MMMM yyyy'
 
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex rounded-xl bg-slate-900 p-1">
         {(Object.keys(KIND_KEYS) as RangeKind[]).map((k) => (
           <button

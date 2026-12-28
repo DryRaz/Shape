@@ -1,5 +1,6 @@
 {
   "common": {
+    "saveError": "Saving failed. Your entry is still here: try again.",
     "cancel": "Cancel",
     "save": "Save",
     "loading": "Loading…",

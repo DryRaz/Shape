@@ -42,6 +42,8 @@ export default function SettingsPage() {
   const [weightKg, setWeightKg] = useState('')
   const [weightLogs, setWeightLogs] = useState<WeightLog[]>([])
   const [savingWeight, setSavingWeight] = useState(false)
+  const [profileError, setProfileError] = useState<string | null>(null)
+  const [weightError, setWeightError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!profile) return
@@ -68,7 +70,7 @@ export default function SettingsPage() {
     e.preventDefault()
     if (!user) return
     setSavingProfile(true)
-    await supabase
+    const { error } = await supabase
       .from('users')
       .update({
         height_cm: heightCm ? Number(heightCm) : null,
@@ -79,7 +81,9 @@ export default function SettingsPage() {
         timezone: tz,
       })
       .eq('id', user.id)
-    await refreshProfile()
+    setProfileError(error ? t('common.saveError') : null)
+    // Refreshing would overwrite the form with the stored profile.
+    if (!error) await refreshProfile()
     setSavingProfile(false)
   }
 
@@ -87,13 +91,16 @@ export default function SettingsPage() {
     e.preventDefault()
     if (!user || !weightKg) return
     setSavingWeight(true)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('weight_logs')
       .upsert({ user_id: user.id, date: today, weight_kg: Number(weightKg) }, { onConflict: 'user_id,date' })
       .select('*')
       .single()
-    if (data) setWeightLogs((prev) => [data, ...prev.filter((w) => w.date !== today)])
-    setWeightKg('')
+    setWeightError(error ? t('common.saveError') : null)
+    if (data) {
+      setWeightLogs((prev) => [data, ...prev.filter((w) => w.date !== today)])
+      setWeightKg('')
+    }
     setSavingWeight(false)
   }
 
@@ -227,6 +234,7 @@ export default function SettingsPage() {
             ))}
           </select>
         </div>
+        {profileError && <p role="alert" className="text-sm text-red-400">{profileError}</p>}
         <button type="submit" className="btn-primary w-full" disabled={savingProfile}>
           {savingProfile ? t('settings.saving') : t('settings.saveProfile')}
         </button>
@@ -247,6 +255,7 @@ export default function SettingsPage() {
             <Scale size={16} />
           </button>
         </form>
+        {weightError && <p role="alert" className="text-sm text-red-400">{weightError}</p>}
         {weightLogs.length > 0 && (
           <ul className="space-y-1.5">
             {weightLogs.map((w) => (

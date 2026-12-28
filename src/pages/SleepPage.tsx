@@ -27,6 +27,7 @@ export default function SleepPage() {
   const [wakeTime, setWakeTime] = useState('06:30')
   const [quality, setQuality] = useState(3)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function loadLogs() {
     if (!user) return
@@ -57,7 +58,7 @@ export default function SleepPage() {
     if (!user) return
     setSaving(true)
     const duration_hours = computeDuration(bedtime, wakeTime)
-    await supabase.from('sleep_logs').upsert(
+    const { error: saveError } = await supabase.from('sleep_logs').upsert(
       {
         user_id: user.id,
         date: today,
@@ -69,7 +70,9 @@ export default function SleepPage() {
       { onConflict: 'user_id,date' }
     )
     setSaving(false)
-    loadLogs()
+    setError(saveError ? t('common.saveError') : null)
+    // Reloading would overwrite the form with the stored values.
+    if (!saveError) loadLogs()
   }
 
   const avg7 =
@@ -123,6 +126,7 @@ export default function SleepPage() {
             ))}
           </div>
         </div>
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
         <button type="submit" className="btn-primary w-full" disabled={saving}>
           {saving ? t('sleep.saving') : t('sleep.save')}
         </button>

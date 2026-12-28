@@ -23,6 +23,7 @@ export default function HabitsPage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const [name, setName] = useState('')
   const [category, setCategory] = useState<HabitCategory>('reading')
@@ -54,25 +55,28 @@ export default function HabitsPage() {
     if (!user) return
     const existing = todayLogs[habit.id]
     if (existing) {
-      await supabase.from('habit_logs').delete().eq('id', existing.id)
+      const { error: deleteError } = await supabase.from('habit_logs').delete().eq('id', existing.id)
+      setError(deleteError ? t('common.saveError') : null)
+      if (deleteError) return
       setTodayLogs((prev) => {
         const next = { ...prev }
         delete next[habit.id]
         return next
       })
     } else {
-      const { data } = await supabase
+      const { data, error: insertError } = await supabase
         .from('habit_logs')
         .insert({ habit_type_id: habit.id, user_id: user.id, date: today, value: 1 })
         .select('*')
         .single()
+      setError(insertError ? t('common.saveError') : null)
       if (data) setTodayLogs((prev) => ({ ...prev, [habit.id]: data }))
     }
   }
 
   async function logQuantity(habit: HabitType, value: number) {
     if (!user) return
-    const { data } = await supabase
+    const { data, error: upsertError } = await supabase
       .from('habit_logs')
       .upsert(
         { habit_type_id: habit.id, user_id: user.id, date: today, value },
@@ -80,6 +84,7 @@ export default function HabitsPage() {
       )
       .select('*')
       .single()
+    setError(upsertError ? t('common.saveError') : null)
     if (data) setTodayLogs((prev) => ({ ...prev, [habit.id]: data }))
   }
 
@@ -87,7 +92,7 @@ export default function HabitsPage() {
     e.preventDefault()
     if (!user || !name.trim()) return
     setSaving(true)
-    await supabase.from('habit_types').insert({
+    const { error: createError } = await supabase.from('habit_types').insert({
       user_id: user.id,
       name: name.trim(),
       category,
@@ -97,6 +102,8 @@ export default function HabitsPage() {
       reminder_time: reminderTime || null,
     })
     setSaving(false)
+    setError(createError ? t('common.saveError') : null)
+    if (createError) return
     setShowForm(false)
     setName('')
     setTargetValue('')
@@ -117,6 +124,8 @@ export default function HabitsPage() {
           {showForm ? t('common.close') : t('habits.habitButton')}
         </button>
       </header>
+
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
       {showForm && (
         <form onSubmit={handleCreate} className="card space-y-4">

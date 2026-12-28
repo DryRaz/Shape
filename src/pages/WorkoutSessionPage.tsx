@@ -33,6 +33,9 @@ export default function WorkoutSessionPage() {
   const [timerRunning, setTimerRunning] = useState(true)
   const [secondsLeft, setSecondsLeft] = useState(0)
   const finishingRef = useRef(false)
+  const savingRef = useRef(false)
+  const loggedIndexRef = useRef(-1)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!sessionId) return
@@ -88,19 +91,29 @@ export default function WorkoutSessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, secondsLeft])
 
-  async function logCurrentExercise() {
-    if (!current || !sessionId) return
-    await supabase.from('workout_session_logs').insert({
+  async function logCurrentExercise(): Promise<boolean> {
+    if (!current || !sessionId) return false
+    // Already stored: only finishing the session failed, don't log the exercise twice.
+    if (loggedIndexRef.current === index) return true
+    const { error } = await supabase.from('workout_session_logs').insert({
       session_id: sessionId,
       exercise_id: current.exercise_id,
       sets_completed: current.duration_seconds ? 1 : setsCompleted,
       reps_completed: current.duration_seconds ? null : reps === '' ? null : reps,
       weight_used: weight === '' ? null : weight,
     })
+    setSaveError(error ? t('common.saveError') : null)
+    if (error) return false
+    loggedIndexRef.current = index
+    return true
   }
 
   async function goToRestOrNext() {
-    await logCurrentExercise()
+    if (savingRef.current) return
+    savingRef.current = true
+    const logged = await logCurrentExercise()
+    savingRef.current = false
+    if (!logged) return
     const rest = current?.rest_seconds ?? 60
     if (index < steps.length - 1 && rest > 0) {
       setSecondsLeft(rest)
@@ -122,7 +135,15 @@ export default function WorkoutSessionPage() {
   async function finishSession() {
     if (finishingRef.current || !sessionId) return
     finishingRef.current = true
-    await supabase.from('workout_sessions').update({ completed_at: new Date().toISOString() }).eq('id', sessionId)
+    const { error } = await supabase
+      .from('workout_sessions')
+      .update({ completed_at: new Date().toISOString() })
+      .eq('id', sessionId)
+    setSaveError(error ? t('common.saveError') : null)
+    if (error) {
+      finishingRef.current = false
+      return
+    }
     setPhase('summary')
   }
 
@@ -254,6 +275,7 @@ export default function WorkoutSessionPage() {
               </div>
             )}
 
+            {saveError && <p role="alert" className="text-sm text-red-400">{saveError}</p>}
             <button
               className="btn-primary w-full"
               onClick={goToRestOrNext}

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { formatInTimeZone } from 'date-fns-tz'
 import { Flame, CheckCircle2, Moon, UtensilsCrossed, Dumbbell, Trophy, HeartPulse } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/lib/AuthContext'
 import RangeSwitcher from '@/components/RangeSwitcher'
 import InstallGuide from '@/components/InstallGuide'
 import TrendBarChart, { type TrendPoint } from '@/components/TrendBarChart'
-import { computeStreak, isoDate, rangeFor, todayInTimezone, trailingDays, type RangeKind } from '@/lib/date'
+import { computeStreak, isoDate, rangeFor, shiftAnchor, todayInTimezone, trailingDays, type RangeKind } from '@/lib/date'
 import type { HabitLog, HabitType, Meal, SleepLog, Vitals } from '@/types/database'
 
 type TrendWindow = 7 | 30 | 90
@@ -89,7 +90,7 @@ export default function DashboardPage() {
       const start = days[0]
       const end = days[days.length - 1]
 
-      const [{ data: mealRows }, { data: sleepRows }, { data: sessionRows }] = await Promise.all([
+      const [{ data: mealRows }, { data: sleepRows }, { data: sessionRows }, { data: runRows }] = await Promise.all([
         supabase.from('meals').select('date, estimated_calories').eq('user_id', user!.id).gte('date', start).lte('date', end),
         supabase.from('sleep_logs').select('date, duration_hours').eq('user_id', user!.id).gte('date', start).lte('date', end),
         supabase
@@ -99,6 +100,13 @@ export default function DashboardPage() {
           .not('completed_at', 'is', null)
           .gte('date', start)
           .lte('date', end),
+        // started_at is a UTC timestamp: fetch a day of margin, then bucket by local date below.
+        supabase
+          .from('runs')
+          .select('started_at, duration_s')
+          .eq('user_id', user!.id)
+          .gte('started_at', shiftAnchor('day', start, -1))
+          .limit(1000),
       ])
       if (cancelled) return
 
@@ -117,6 +125,11 @@ export default function DashboardPage() {
         if (!s.started_at || !s.completed_at) continue
         const minutes = (new Date(s.completed_at).getTime() - new Date(s.started_at).getTime()) / 60000
         sportMinutesByDate.set(s.date, (sportMinutesByDate.get(s.date) ?? 0) + minutes)
+      }
+
+      for (const r of runRows ?? []) {
+        const day = formatInTimeZone(new Date(r.started_at), timezone, 'yyyy-MM-dd')
+        sportMinutesByDate.set(day, (sportMinutesByDate.get(day) ?? 0) + r.duration_s / 60)
       }
 
       setCalorieTrend(days.map((d) => ({ date: d, value: caloriesByDate.get(d) ?? 0 })))
