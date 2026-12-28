@@ -9,6 +9,7 @@
 
 import Anthropic from 'npm:@anthropic-ai/sdk@0.32.1'
 import { corsHeaders, languageInstruction } from '../_shared/edgeUtils.ts'
+import { serveSignedIn } from '../_shared/requireUser.ts'
 
 const WEEKS = 3
 const SESSIONS_PER_WEEK = 4
@@ -152,7 +153,7 @@ function validatePlan(raw: unknown, validExerciseIds: Set<string>, language: unk
   return { program_name: programName, sessions }
 }
 
-Deno.serve(async (req) => {
+serveSignedIn(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
