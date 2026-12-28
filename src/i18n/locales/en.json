@@ -18,7 +18,6 @@
     "sleep": "Sleep",
     "nutrition": "Nutrition",
     "sport": "Sport",
-    "habits": "To do",
     "profile": "Profile"
   },
   "mealCapture": {
@@ -97,7 +96,7 @@
   },
   "reminders": {
     "title": "Reminders",
-    "subtitle": "Notifications for your meals and habits",
+    "subtitle": "Notifications for your meals, sport and sleep",
     "dayLetters": [
       "S",
       "M",
@@ -114,7 +113,6 @@
     "labelPlaceholder": "E.g. Evening workout",
     "timeLabel": "Time",
     "daysLabel": "Days",
-    "linkedHabitLabel": "Linked habit (optional)",
     "creating": "Creating…",
     "create": "Create reminder",
     "noneConfigured": "No reminder set up."
@@ -197,30 +195,6 @@
     "saveProfile": "Save profile",
     "weight": "Weight",
     "weightPlaceholder": "Today's weight (kg)"
-  },
-  "habits": {
-    "title": "To do & To read",
-    "subtitle": "Custom habits",
-    "habitButton": "Habit",
-    "nameLabel": "Name",
-    "namePlaceholder": "E.g. Bible reading",
-    "categoryLabel": "Category",
-    "category": {
-      "reading": "Reading",
-      "spiritual": "Quiet time",
-      "other": "Other"
-    },
-    "trackingTypeLabel": "Tracking type",
-    "trackingBoolean": "Done / not done",
-    "trackingQuantity": "Quantity",
-    "targetLabel": "Target",
-    "unitLabel": "Unit",
-    "unitPlaceholder": "minutes",
-    "reminderLabel": "Reminder (optional)",
-    "creating": "Creating…",
-    "create": "Create habit",
-    "noneYet": "No habit set yet.",
-    "targetSummary": "Target {{value}} {{unit}}"
   },
   "program": {
     "notFound": "Program not found.",
@@ -365,17 +339,11 @@
   "dashboard": {
     "greeting": "Hello 👋",
     "title": "Your dashboard",
-    "streak_one": "{{count}} day",
-    "streak_other": "{{count}} days",
-    "streakLabel": "Current streak (habits)",
     "challengeCardTitle": "Weekly challenge",
     "challengeCardSubtitle": "Bet on your sessions, calories and protein",
     "mealsLogged_one": "{{count}} meal logged",
     "mealsLogged_other": "{{count}} meals logged",
-    "habitsCompleted": "Habits completed",
     "avgSleep": "Average sleep",
-    "activeHabits": "Active habits",
-    "noHabitsDefined": "No habit set yet",
     "progression": "Progress",
     "window7": "7 days",
     "window30": "30 days",
@@ -388,7 +356,7 @@
     "oxygen": "Oxygen"
   },
   "login": {
-    "tagline": "Sleep, sport, nutrition and quiet time — one place to track your habits.",
+    "tagline": "Sleep, sport, nutrition and health — one place to track your wellbeing.",
     "linkSentBefore": "A sign-in email was sent to",
     "linkSentAfter": ". Enter the code it contains below, or open the link on this device.",
     "emailLabel": "Email address",
@@ -427,7 +395,6 @@
     "resumeInProgress": "Resume the run in progress",
     "manualEntry": "Manual entry",
     "recent": "Recent runs",
-    "none": "No runs recorded yet.",
     "pendingSync": "Waiting to sync",
     "gps": {
       "unsupported": "GPS unavailable on this device",

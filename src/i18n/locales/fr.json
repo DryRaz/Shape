@@ -18,7 +18,6 @@
     "sleep": "Sommeil",
     "nutrition": "Nutrition",
     "sport": "Sport",
-    "habits": "To do",
     "profile": "Profil"
   },
   "mealCapture": {
@@ -97,7 +96,7 @@
   },
   "reminders": {
     "title": "Rappels",
-    "subtitle": "Notifications pour vos repas et habitudes",
+    "subtitle": "Notifications pour vos repas, votre sport et votre sommeil",
     "dayLetters": [
       "D",
       "L",
@@ -114,7 +113,6 @@
     "labelPlaceholder": "Ex. Sport du soir",
     "timeLabel": "Heure",
     "daysLabel": "Jours",
-    "linkedHabitLabel": "Habitude liée (optionnel)",
     "creating": "Création…",
     "create": "Créer le rappel",
     "noneConfigured": "Aucun rappel configuré."
@@ -197,30 +195,6 @@
     "saveProfile": "Enregistrer le profil",
     "weight": "Poids",
     "weightPlaceholder": "Poids du jour (kg)"
-  },
-  "habits": {
-    "title": "To do & To read",
-    "subtitle": "Habitudes personnalisées",
-    "habitButton": "Habitude",
-    "nameLabel": "Nom",
-    "namePlaceholder": "Ex. Lecture biblique",
-    "categoryLabel": "Catégorie",
-    "category": {
-      "reading": "Lecture",
-      "spiritual": "Temps spirituel",
-      "other": "Autre"
-    },
-    "trackingTypeLabel": "Type de suivi",
-    "trackingBoolean": "Fait / pas fait",
-    "trackingQuantity": "Quantité",
-    "targetLabel": "Objectif",
-    "unitLabel": "Unité",
-    "unitPlaceholder": "minutes",
-    "reminderLabel": "Rappel (optionnel)",
-    "creating": "Création…",
-    "create": "Créer l'habitude",
-    "noneYet": "Aucune habitude définie pour le moment.",
-    "targetSummary": "Objectif {{value}} {{unit}}"
   },
   "program": {
     "notFound": "Programme introuvable.",
@@ -365,17 +339,11 @@
   "dashboard": {
     "greeting": "Bonjour 👋",
     "title": "Votre tableau de bord",
-    "streak_one": "{{count}} jour",
-    "streak_other": "{{count}} jours",
-    "streakLabel": "Streak en cours (habitudes)",
     "challengeCardTitle": "Défi de la semaine",
     "challengeCardSubtitle": "Paris sur vos séances, calories et protéines",
     "mealsLogged_one": "{{count}} repas enregistré",
     "mealsLogged_other": "{{count}} repas enregistrés",
-    "habitsCompleted": "Habitudes complétées",
     "avgSleep": "Sommeil moyen",
-    "activeHabits": "Habitudes actives",
-    "noHabitsDefined": "Aucune habitude définie",
     "progression": "Progression",
     "window7": "7 jours",
     "window30": "30 jours",
@@ -388,7 +356,7 @@
     "oxygen": "Oxygène"
   },
   "login": {
-    "tagline": "Sommeil, sport, nutrition et temps spirituel — un seul endroit pour suivre vos habitudes.",
+    "tagline": "Sommeil, sport, nutrition et santé — un seul endroit pour suivre votre bien-être.",
     "linkSentBefore": "Un e-mail de connexion a été envoyé à",
     "linkSentAfter": ". Saisissez le code qu'il contient ci-dessous, ou ouvrez le lien depuis cet appareil.",
     "emailLabel": "Adresse e-mail",
@@ -427,7 +395,6 @@
     "resumeInProgress": "Reprendre la sortie en cours",
     "manualEntry": "Saisie manuelle",
     "recent": "Dernières sorties",
-    "none": "Aucune sortie enregistrée pour le moment.",
     "pendingSync": "En attente de synchronisation",
     "gps": {
       "unsupported": "GPS indisponible sur cet appareil",
