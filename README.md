@@ -11,6 +11,7 @@ Stack : React + TypeScript + Vite, Tailwind CSS, Supabase (Postgres, Auth, Stora
 - **Sommeil** : coucher/lever, durée, qualité (1-5).
 - **Santé** : pas, fréquence cardiaque et oxygène (SpO₂) par jour, en saisie manuelle.
 - **Nutrition** : capture photo → analyse Claude vision → JSON structuré (aliments, calories, macros) → chaque aliment détecté est recherché dans le catalogue calorique Yazio (`foods`) pour remplacer l'estimation du modèle par une valeur réelle quand un match fiable est trouvé → correction manuelle possible (`user_adjusted`).
+- **Corriger une analyse photo** : changer les grammes, ajouter un aliment oublié, ou expliquer l'erreur à l'IA qui refait l'analyse.
 - **Reprendre un repas** : les repas récents se rajoutent à aujourd'hui en un geste (aliments compris), avec annulation.
 - **Sport** : catalogue d'exercices importé depuis wger, création de routines, génération automatique d'un programme (3 semaines × 4 séances) par Claude selon l'objectif de l'utilisateur, mode "séance en cours" (visuel, séries/reps ou timer, repos, barre de progression).
 - **Lecture / temps spirituel** : habitudes personnalisées (booléen ou quantité).

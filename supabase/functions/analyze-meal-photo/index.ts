@@ -20,6 +20,19 @@ import { upsertFoodFrom100gBasis, type CatalogFoodRow } from '../_shared/foodCat
 
 const ANALYSIS_PROMPT = `Analyse cette photo de repas. Identifie chaque aliment visible, estime la portion en grammes, et calcule les calories et macronutriments (protéines, glucides, lipides en grammes) pour chaque aliment. Réponds uniquement en JSON avec la structure : { items: [{name, portion_g, calories, protein_g, carbs_g, fat_g}], total_calories, total_protein_g, total_carbs_g, total_fat_g }`
 
+const CORRECTION_MAX_LENGTH = 500
+const CURRENT_ITEMS_MAX = 40
+
+/** Second pass on the same photo: the user says what the first analysis missed or got wrong. */
+function correctionPrompt(correction: string, currentItems: unknown): string {
+  const items = Array.isArray(currentItems) ? currentItems.slice(0, CURRENT_ITEMS_MAX) : []
+  return `
+
+Une première analyse a donné cette liste, que l'utilisateur a pu ajuster : ${JSON.stringify(items)}
+L'utilisateur, qui connaît son repas, apporte cette correction : ${JSON.stringify(correction)}
+Applique cette correction et renvoie la liste complète et à jour. Ajoute un aliment signalé même s'il est peu visible sur la photo, en estimant sa portion. Recopie à l'identique (même nom, même portion, mêmes valeurs) chaque aliment que la correction ne concerne pas. N'ajoute et ne retire rien d'autre.`
+}
+
 interface RawMealItem {
   name: string
   portion_g: number
@@ -191,7 +204,8 @@ async function addNewlyDetectedFood(item: RawMealItem, language: unknown): Promi
 
 async function groundItems(
   items: RawMealItem[],
-  language: unknown
+  language: unknown,
+  growCatalog: boolean
 ): Promise<{ items: GroundedMealItem[]; matchedCount: number; newCount: number }> {
   const foods = await getFoods()
   let matchedCount = 0
@@ -217,7 +231,7 @@ async function groundItems(
       continue
     }
 
-    const newFood = await addNewlyDetectedFood(item, language)
+    const newFood = growCatalog ? await addNewlyDetectedFood(item, language) : null
     if (newFood) {
       newCount++
       // So a second unmatched item in this same photo (e.g. "riz" listed twice)
@@ -254,13 +268,15 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { imageBase64, mediaType, language } = await req.json()
+    const { imageBase64, mediaType, language, correction, currentItems } = await req.json()
     if (!imageBase64 || !mediaType) {
       return new Response(JSON.stringify({ error: 'imageBase64 and mediaType are required' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
+
+    const correctionText = typeof correction === 'string' ? correction.trim().slice(0, CORRECTION_MAX_LENGTH) : ''
 
     const workspaceId = Deno.env.get('ANTHROPIC_WORKSPACE_ID')
     const anthropic = new Anthropic({
@@ -271,14 +287,20 @@ Deno.serve(async (req) => {
 
     const response = await anthropic.messages.create({
       model: 'claude-sonnet-5',
-      max_tokens: 1024,
+      max_tokens: 2048,
       output_config: { effort: 'low' },
       messages: [
         {
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: mediaType, data: imageBase64 } },
-            { type: 'text', text: ANALYSIS_PROMPT + languageInstruction(language) },
+            {
+              type: 'text',
+              text:
+                ANALYSIS_PROMPT +
+                (correctionText ? correctionPrompt(correctionText, currentItems) : '') +
+                languageInstruction(language),
+            },
           ],
         },
       ],
@@ -296,7 +318,12 @@ Deno.serve(async (req) => {
     if (!textBlock) throw new Error('No text content in model response')
 
     const analysis = extractJson<MealAnalysis>(textBlock.text)
-    const { items: groundedItems, matchedCount, newCount } = await groundItems(analysis.items ?? [], language)
+    const { items: groundedItems, matchedCount, newCount } = await groundItems(
+      analysis.items ?? [],
+      language,
+      // Foods described by the user are not written to the catalog every account shares.
+      !correctionText
+    )
 
     // Recompute totals as the sum of the (possibly catalog-grounded) items rather than
     // trusting the vision model's own totals, which wouldn't reflect catalog corrections.

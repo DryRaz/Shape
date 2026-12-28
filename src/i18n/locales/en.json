@@ -63,7 +63,17 @@
     "labelAnalysisError": "Couldn't read this label. Try again or enter the values manually.",
     "saveError": "Error while saving the meal.",
     "labelDefaultProductName": "Product (label)",
-    "aiCatalogCategory": "Other"
+    "aiCatalogCategory": "Other",
+    "portionOf": "Portion of {{name}} in grams",
+    "noFoodFound": "No food found. Try another name.",
+    "refine": {
+      "title": "Correct the result",
+      "hint": "Change the grams or remove a food in the list, or add what is missing below.",
+      "correctionLabel": "Tell the AI",
+      "correctionPlaceholder": "E.g. The avocado is missing, and it is fish",
+      "submit": "Analyze again",
+      "error": "The correction did not go through. Your list is unchanged: try again or add the food below."
+    }
   },
   "activityLevel": {
     "sedentary": "Sedentary (little or no sport)",
