@@ -18,6 +18,7 @@ import {
   languageInstruction,
 } from '../_shared/edgeUtils.ts'
 import { upsertFoodFrom100gBasis } from '../_shared/foodCatalog.ts'
+import { serveSignedIn } from '../_shared/requireUser.ts'
 
 const LABEL_PROMPT = `Lis le tableau des valeurs nutritionnelles sur cette étiquette de produit alimentaire. Donne les valeurs normalisées pour 100g ou 100ml : si l'étiquette les indique seulement par portion, convertis-les toi-même en valeurs pour 100g/100ml. Indique aussi le nom du produit s'il est visible sur l'emballage, et la taille d'une portion en grammes si elle est précisée sur l'étiquette (sinon null). Réponds uniquement en JSON avec la structure : { product_name: string|null, per_100g: {kcal: number, protein_g: number, carbs_g: number, fat_g: number}, suggested_portion_g: number|null }`
 
@@ -37,7 +38,7 @@ const supabase = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 )
 
-Deno.serve(async (req) => {
+serveSignedIn(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }

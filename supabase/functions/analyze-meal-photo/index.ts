@@ -17,6 +17,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@0.32.1'
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
 import { aiCatalogCategory, corsHeaders, extractJson, languageInstruction } from '../_shared/edgeUtils.ts'
 import { upsertFoodFrom100gBasis, type CatalogFoodRow } from '../_shared/foodCatalog.ts'
+import { serveSignedIn } from '../_shared/requireUser.ts'
 
 const ANALYSIS_PROMPT = `Analyse cette photo de repas. Identifie chaque aliment visible, estime la portion en grammes, et calcule les calories et macronutriments (protéines, glucides, lipides en grammes) pour chaque aliment. Réponds uniquement en JSON avec la structure : { items: [{name, portion_g, calories, protein_g, carbs_g, fat_g}], total_calories, total_protein_g, total_carbs_g, total_fat_g }`
 
@@ -256,7 +257,7 @@ async function groundItems(
   return { items: grounded, matchedCount, newCount }
 }
 
-Deno.serve(async (req) => {
+serveSignedIn(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
