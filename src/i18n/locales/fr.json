@@ -305,6 +305,32 @@
     "recentHistory": "Historique récent",
     "noLogsYet": "Aucune nuit enregistrée pour le moment."
   },
+  "vitals": {
+    "title": "Santé",
+    "subtitle": "Pas, cœur et oxygène, jour par jour",
+    "date": "Jour",
+    "fields": {
+      "steps": "Pas",
+      "resting_hr": "Cœur au repos (bpm)",
+      "avg_hr": "Cœur moyen (bpm)",
+      "max_hr": "Cœur max (bpm)",
+      "spo2_pct": "Oxygène SpO₂ (%)"
+    },
+    "stepsUnit": "pas",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer",
+    "last7": "7 derniers jours",
+    "recentHistory": "Historique récent",
+    "noLogsYet": "Aucune mesure enregistrée pour le moment.",
+    "source": {
+      "manual": "Saisie manuelle",
+      "watch": "Montre"
+    },
+    "emptyError": "Remplissez au moins une mesure.",
+    "loadError": "Impossible de charger vos mesures. Réessayez plus tard.",
+    "saveError": "L'enregistrement a échoué. Vos valeurs sont toujours dans le formulaire.",
+    "disclaimer": "Mesures indicatives, pas un avis médical."
+  },
   "rangeSwitcher": {
     "day": "Jour",
     "week": "Semaine",
@@ -337,7 +363,10 @@
     "window90": "3 mois",
     "calories": "Calories",
     "sleep": "Sommeil",
-    "sport": "Sport"
+    "sport": "Sport",
+    "steps": "Pas / jour",
+    "heartRate": "Cœur",
+    "oxygen": "Oxygène"
   },
   "login": {
     "tagline": "Sommeil, sport, nutrition et temps spirituel — un seul endroit pour suivre vos habitudes.",

@@ -5,6 +5,7 @@ import Layout from '@/components/Layout'
 import LoginPage from '@/pages/LoginPage'
 import DashboardPage from '@/pages/DashboardPage'
 import SleepPage from '@/pages/SleepPage'
+import VitalsPage from '@/pages/VitalsPage'
 import NutritionPage from '@/pages/NutritionPage'
 import MealCapturePage from '@/pages/MealCapturePage'
 import SportPage from '@/pages/SportPage'
@@ -48,6 +49,7 @@ export default function App() {
       >
         <Route path="/" element={<DashboardPage />} />
         <Route path="/sommeil" element={<SleepPage />} />
+        <Route path="/sante" element={<VitalsPage />} />
         <Route path="/nutrition" element={<NutritionPage />} />
         <Route path="/nutrition/nouveau" element={<MealCapturePage />} />
         <Route path="/sport" element={<SportPage />} />

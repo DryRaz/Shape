@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Flame, CheckCircle2, Moon, UtensilsCrossed, Dumbbell, Trophy } from 'lucide-react'
+import { Flame, CheckCircle2, Moon, UtensilsCrossed, Dumbbell, Trophy, HeartPulse } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/lib/AuthContext'
 import RangeSwitcher from '@/components/RangeSwitcher'
 import InstallGuide from '@/components/InstallGuide'
 import TrendBarChart, { type TrendPoint } from '@/components/TrendBarChart'
 import { computeStreak, isoDate, rangeFor, todayInTimezone, trailingDays, type RangeKind } from '@/lib/date'
-import type { HabitLog, HabitType, Meal, SleepLog } from '@/types/database'
+import type { HabitLog, HabitType, Meal, SleepLog, Vitals } from '@/types/database'
 
 type TrendWindow = 7 | 30 | 90
 
@@ -17,6 +17,11 @@ const TREND_WINDOW_KEYS: { value: TrendWindow; labelKey: string }[] = [
   { value: 30, labelKey: 'dashboard.window30' },
   { value: 90, labelKey: 'dashboard.window90' },
 ]
+
+function averageOf(values: (number | null)[]): number | null {
+  const known = values.filter((v): v is number => v !== null)
+  return known.length > 0 ? known.reduce((sum, v) => sum + v, 0) / known.length : null
+}
 
 export default function DashboardPage() {
   const { t } = useTranslation()
@@ -28,6 +33,7 @@ export default function DashboardPage() {
   const [habitLogs, setHabitLogs] = useState<HabitLog[]>([])
   const [meals, setMeals] = useState<Meal[]>([])
   const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([])
+  const [vitals, setVitals] = useState<Vitals[]>([])
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
 
@@ -47,13 +53,14 @@ export default function DashboardPage() {
     setLoading(true)
 
     async function load() {
-      const [{ data: types }, { data: logs }, { data: mealRows }, { data: sleepRows }, { data: allLogs }] =
+      const [{ data: types }, { data: logs }, { data: mealRows }, { data: sleepRows }, { data: allLogs }, { data: vitalRows }] =
         await Promise.all([
           supabase.from('habit_types').select('*').eq('user_id', user!.id).eq('active', true),
           supabase.from('habit_logs').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
           supabase.from('meals').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
           supabase.from('sleep_logs').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
           supabase.from('habit_logs').select('date').eq('user_id', user!.id).order('date', { ascending: false }).limit(400),
+          supabase.from('vitals').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
         ])
 
       if (cancelled) return
@@ -61,6 +68,7 @@ export default function DashboardPage() {
       setHabitLogs(logs ?? [])
       setMeals(mealRows ?? [])
       setSleepLogs(sleepRows ?? [])
+      setVitals(vitalRows ?? [])
       setStreak(computeStreak(new Set((allLogs ?? []).map((l) => l.date)), timezone))
       setLoading(false)
     }
@@ -131,6 +139,12 @@ export default function DashboardPage() {
     sleepLogs.length > 0
       ? sleepLogs.reduce((sum, s) => sum + (s.duration_hours ?? 0), 0) / sleepLogs.length
       : null
+
+  const vitalsSummary = [
+    { label: t('dashboard.steps'), value: averageOf(vitals.map((v) => v.steps)), decimals: 0, unit: '' },
+    { label: t('dashboard.heartRate'), value: averageOf(vitals.map((v) => v.resting_hr ?? v.avg_hr)), decimals: 0, unit: ' bpm' },
+    { label: t('dashboard.oxygen'), value: averageOf(vitals.map((v) => v.spo2_pct)), decimals: 1, unit: ' %' },
+  ]
 
   return (
     <div className="space-y-6">
@@ -212,6 +226,22 @@ export default function DashboardPage() {
               </ul>
             </div>
           </div>
+
+          <Link to="/sante" className="card flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
+              <HeartPulse size={22} />
+            </div>
+            <div className="grid flex-1 grid-cols-3 gap-2">
+              {vitalsSummary.map(({ label, value, decimals, unit }) => (
+                <div key={label}>
+                  <p className="whitespace-nowrap text-sm font-semibold text-slate-50">
+                    {value !== null ? `${value.toFixed(decimals)}${unit}` : '—'}
+                  </p>
+                  <p className="text-xs text-slate-400">{label}</p>
+                </div>
+              ))}
+            </div>
+          </Link>
 
           <section className="space-y-3">
             <div className="flex items-center justify-between">
