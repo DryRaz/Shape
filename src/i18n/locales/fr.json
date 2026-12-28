@@ -1,5 +1,6 @@
 {
   "common": {
+    "saveError": "L'enregistrement a échoué. Votre saisie est toujours là : réessayez.",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "loading": "Chargement…",
