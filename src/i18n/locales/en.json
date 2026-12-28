@@ -305,6 +305,32 @@
     "recentHistory": "Recent history",
     "noLogsYet": "No night logged yet."
   },
+  "vitals": {
+    "title": "Health",
+    "subtitle": "Steps, heart and oxygen, day by day",
+    "date": "Day",
+    "fields": {
+      "steps": "Steps",
+      "resting_hr": "Resting heart rate (bpm)",
+      "avg_hr": "Average heart rate (bpm)",
+      "max_hr": "Max heart rate (bpm)",
+      "spo2_pct": "Blood oxygen SpO₂ (%)"
+    },
+    "stepsUnit": "steps",
+    "saving": "Saving…",
+    "save": "Save",
+    "last7": "Last 7 days",
+    "recentHistory": "Recent history",
+    "noLogsYet": "No measurements recorded yet.",
+    "source": {
+      "manual": "Manual entry",
+      "watch": "Watch"
+    },
+    "emptyError": "Fill in at least one measurement.",
+    "loadError": "Could not load your measurements. Try again later.",
+    "saveError": "Saving failed. Your values are still in the form.",
+    "disclaimer": "Indicative measurements, not medical advice."
+  },
   "rangeSwitcher": {
     "day": "Day",
     "week": "Week",
@@ -337,7 +363,10 @@
     "window90": "3 months",
     "calories": "Calories",
     "sleep": "Sleep",
-    "sport": "Sport"
+    "sport": "Sport",
+    "steps": "Steps / day",
+    "heartRate": "Heart",
+    "oxygen": "Oxygen"
   },
   "login": {
     "tagline": "Sleep, sport, nutrition and quiet time — one place to track your habits.",

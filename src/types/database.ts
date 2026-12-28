@@ -64,6 +64,19 @@ export interface SleepLog {
   created_at: string
 }
 
+export interface Vitals {
+  id: string
+  user_id: string
+  date: string
+  steps: number | null
+  resting_hr: number | null
+  avg_hr: number | null
+  max_hr: number | null
+  spo2_pct: number | null
+  source: 'manual' | 'watch'
+  created_at: string
+}
+
 export interface Meal {
   id: string
   user_id: string
