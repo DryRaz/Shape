@@ -4,14 +4,13 @@ import { Bell, BellOff, Plus, Trash2, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/lib/AuthContext'
 import { getPushPermissionState, isPushSupported, subscribeToPush } from '@/lib/push'
-import type { HabitType, Reminder } from '@/types/database'
+import type { Reminder } from '@/types/database'
 
 export default function RemindersPage() {
   const { t } = useTranslation()
   const dayLabels = t('reminders.dayLetters', { returnObjects: true }) as string[]
   const { user } = useAuth()
   const [reminders, setReminders] = useState<Reminder[]>([])
-  const [habitTypes, setHabitTypes] = useState<HabitType[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -21,17 +20,12 @@ export default function RemindersPage() {
   const [label, setLabel] = useState('')
   const [time, setTime] = useState('08:00')
   const [days, setDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6])
-  const [linkedHabit, setLinkedHabit] = useState('')
 
   async function load() {
     if (!user) return
     setLoading(true)
-    const [{ data: rem }, { data: types }] = await Promise.all([
-      supabase.from('reminders').select('*').eq('user_id', user.id).order('time'),
-      supabase.from('habit_types').select('*').eq('user_id', user.id).eq('active', true),
-    ])
+    const { data: rem } = await supabase.from('reminders').select('*').eq('user_id', user.id).order('time')
     setReminders(rem ?? [])
-    setHabitTypes(types ?? [])
     setLoading(false)
   }
 
@@ -62,7 +56,6 @@ export default function RemindersPage() {
       label: label.trim(),
       time,
       days_of_week: days,
-      linked_habit_type_id: linkedHabit || null,
       channel: 'push',
     })
     setSaving(false)
@@ -70,7 +63,6 @@ export default function RemindersPage() {
     setLabel('')
     setTime('08:00')
     setDays([0, 1, 2, 3, 4, 5, 6])
-    setLinkedHabit('')
     load()
   }
 
@@ -137,19 +129,6 @@ export default function RemindersPage() {
               ))}
             </div>
           </div>
-          {habitTypes.length > 0 && (
-            <div>
-              <label className="label">{t('reminders.linkedHabitLabel')}</label>
-              <select className="input" value={linkedHabit} onChange={(e) => setLinkedHabit(e.target.value)}>
-                <option value="">{t('common.none')}</option>
-                {habitTypes.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
           <button type="submit" className="btn-primary w-full" disabled={saving}>
             {saving ? t('reminders.creating') : t('reminders.create')}
           </button>

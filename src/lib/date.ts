@@ -61,18 +61,3 @@ export function trailingDays(days: number, timezone = DEFAULT_TIMEZONE): string[
   const today = new Date(`${todayInTimezone(timezone)}T00:00:00`)
   return Array.from({ length: days }, (_, i) => isoDate(addDays(today, i - (days - 1))))
 }
-
-/** Longest current run of consecutive days (ending today or yesterday) present in `datesWithActivity`. */
-export function computeStreak(datesWithActivity: Set<string>, timezone = DEFAULT_TIMEZONE): number {
-  let cursor = new Date(`${todayInTimezone(timezone)}T00:00:00`)
-  let streak = 0
-  // Allow the streak to still "count" if today just hasn't been logged yet.
-  if (!datesWithActivity.has(isoDate(cursor))) {
-    cursor = addDays(cursor, -1)
-  }
-  while (datesWithActivity.has(isoDate(cursor))) {
-    streak += 1
-    cursor = addDays(cursor, -1)
-  }
-  return streak
-}

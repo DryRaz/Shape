@@ -3,8 +3,6 @@
 
 export type Sex = 'male' | 'female' | 'other'
 export type GoalType = 'lose_weight' | 'maintain' | 'gain_muscle' | 'improve_fitness' | 'wellbeing'
-export type TrackingType = 'boolean' | 'quantity'
-export type HabitCategory = 'sleep' | 'sport' | 'nutrition' | 'reading' | 'spiritual' | 'other'
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 export type ReminderChannel = 'push' | 'email'
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'
@@ -28,28 +26,6 @@ export interface WeightLog {
   user_id: string
   date: string
   weight_kg: number
-  created_at: string
-}
-
-export interface HabitType {
-  id: string
-  user_id: string
-  name: string
-  category: HabitCategory
-  tracking_type: TrackingType
-  target_value: number | null
-  target_unit: string | null
-  reminder_time: string | null
-  active: boolean
-  created_at: string
-}
-
-export interface HabitLog {
-  id: string
-  habit_type_id: string
-  user_id: string
-  date: string
-  value: number
   created_at: string
 }
 
@@ -197,7 +173,6 @@ export interface Reminder {
   label: string
   time: string
   days_of_week: number[]
-  linked_habit_type_id: string | null
   channel: ReminderChannel
   active: boolean
   created_at: string

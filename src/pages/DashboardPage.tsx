@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { formatInTimeZone } from 'date-fns-tz'
-import { Flame, CheckCircle2, Moon, UtensilsCrossed, Dumbbell, Trophy, HeartPulse } from 'lucide-react'
+import { Moon, UtensilsCrossed, Dumbbell, Trophy, HeartPulse } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/lib/AuthContext'
 import RangeSwitcher from '@/components/RangeSwitcher'
 import InstallGuide from '@/components/InstallGuide'
 import TrendBarChart, { type TrendPoint } from '@/components/TrendBarChart'
-import { computeStreak, isoDate, rangeFor, shiftAnchor, todayInTimezone, trailingDays, type RangeKind } from '@/lib/date'
-import type { HabitLog, HabitType, Meal, SleepLog, Vitals } from '@/types/database'
+import { isoDate, rangeFor, shiftAnchor, todayInTimezone, trailingDays, type RangeKind } from '@/lib/date'
+import type { Meal, SleepLog, Vitals } from '@/types/database'
 
 type TrendWindow = 7 | 30 | 90
 
@@ -30,12 +30,9 @@ export default function DashboardPage() {
   const timezone = profile?.timezone ?? 'Africa/Nairobi'
   const [kind, setKind] = useState<RangeKind>('day')
   const [anchor, setAnchor] = useState(() => todayInTimezone(timezone))
-  const [habitTypes, setHabitTypes] = useState<HabitType[]>([])
-  const [habitLogs, setHabitLogs] = useState<HabitLog[]>([])
   const [meals, setMeals] = useState<Meal[]>([])
   const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([])
   const [vitals, setVitals] = useState<Vitals[]>([])
-  const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
 
   const [trendWindow, setTrendWindow] = useState<TrendWindow>(7)
@@ -54,23 +51,16 @@ export default function DashboardPage() {
     setLoading(true)
 
     async function load() {
-      const [{ data: types }, { data: logs }, { data: mealRows }, { data: sleepRows }, { data: allLogs }, { data: vitalRows }] =
-        await Promise.all([
-          supabase.from('habit_types').select('*').eq('user_id', user!.id).eq('active', true),
-          supabase.from('habit_logs').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
-          supabase.from('meals').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
-          supabase.from('sleep_logs').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
-          supabase.from('habit_logs').select('date').eq('user_id', user!.id).order('date', { ascending: false }).limit(400),
-          supabase.from('vitals').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
-        ])
+      const [{ data: mealRows }, { data: sleepRows }, { data: vitalRows }] = await Promise.all([
+        supabase.from('meals').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
+        supabase.from('sleep_logs').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
+        supabase.from('vitals').select('*').eq('user_id', user!.id).gte('date', startIso).lte('date', endIso),
+      ])
 
       if (cancelled) return
-      setHabitTypes(types ?? [])
-      setHabitLogs(logs ?? [])
       setMeals(mealRows ?? [])
       setSleepLogs(sleepRows ?? [])
       setVitals(vitalRows ?? [])
-      setStreak(computeStreak(new Set((allLogs ?? []).map((l) => l.date)), timezone))
       setLoading(false)
     }
 
@@ -78,7 +68,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [user, startIso, endIso, timezone])
+  }, [user, startIso, endIso])
 
   useEffect(() => {
     if (!user) return
@@ -145,9 +135,6 @@ export default function DashboardPage() {
   }, [user, trendWindow, timezone])
 
   const totalCalories = meals.reduce((sum, m) => sum + (m.estimated_calories ?? 0), 0)
-  const daysInRange = range.days.length
-  const possibleHabitCompletions = habitTypes.length * daysInRange
-  const completedHabitCount = new Set(habitLogs.map((l) => `${l.habit_type_id}:${l.date}`)).size
   const avgSleep =
     sleepLogs.length > 0
       ? sleepLogs.reduce((sum, s) => sum + (s.duration_hours ?? 0), 0) / sleepLogs.length
@@ -174,16 +161,6 @@ export default function DashboardPage() {
         <div className="py-12 text-center text-sm text-slate-500">{t('common.loading')}</div>
       ) : (
         <>
-          <div className="card flex items-center gap-3 border-brand-500/30 bg-brand-500/5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500/15 text-brand-400">
-              <Flame size={22} />
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-slate-50">{t('dashboard.streak', { count: streak })}</p>
-              <p className="text-xs text-slate-400">{t('dashboard.streakLabel')}</p>
-            </div>
-          </div>
-
           <Link to="/defi" className="card flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
               <Trophy size={22} />
@@ -203,16 +180,6 @@ export default function DashboardPage() {
               <p className="text-xs text-slate-400">{t('dashboard.mealsLogged', { count: meals.length })}</p>
             </Link>
 
-            <div className="card">
-              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-500/15 text-brand-400">
-                <CheckCircle2 size={18} />
-              </div>
-              <p className="text-lg font-semibold text-slate-50">
-                {completedHabitCount}/{possibleHabitCompletions || 0}
-              </p>
-              <p className="text-xs text-slate-400">{t('dashboard.habitsCompleted')}</p>
-            </div>
-
             <Link to="/sommeil" className="card block">
               <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400">
                 <Moon size={18} />
@@ -222,22 +189,6 @@ export default function DashboardPage() {
               </p>
               <p className="text-xs text-slate-400">{t('dashboard.avgSleep')}</p>
             </Link>
-
-            <div className="card">
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">{t('dashboard.activeHabits')}</p>
-              <ul className="space-y-1.5">
-                {habitTypes.length === 0 && <li className="text-xs text-slate-500">{t('dashboard.noHabitsDefined')}</li>}
-                {habitTypes.slice(0, 4).map((h) => {
-                  const done = habitLogs.some((l) => l.habit_type_id === h.id)
-                  return (
-                    <li key={h.id} className="flex items-center gap-2 text-xs">
-                      <span className={`h-1.5 w-1.5 rounded-full ${done ? 'bg-brand-400' : 'bg-slate-700'}`} />
-                      <span className={done ? 'text-slate-200' : 'text-slate-500'}>{h.name}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
           </div>
 
           <Link to="/sante" className="card flex items-center gap-3">

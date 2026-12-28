@@ -14,9 +14,9 @@ export default defineConfig({
       filename: 'sw.ts',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Shape — Habitudes & Bien-être',
+        name: 'Shape — Bien-être',
         short_name: 'Shape',
-        description: "Suivi quotidien du sommeil, du sport, de la nutrition et du temps spirituel.",
+        description: "Suivi quotidien du sommeil, du sport, de la nutrition et de la santé.",
         lang: 'fr',
         theme_color: '#0f172a',
         background_color: '#0f172a',

@@ -1,21 +1,20 @@
 # Shape
 
-PWA de suivi d'habitudes quotidiennes et de bien-être : sommeil, sport, nutrition, lecture / temps spirituel.
+PWA de suivi du bien-être corporel : sommeil, sport, nutrition, santé. Les objectifs et habitudes de vie se suivent dans Vision 2027 ; les tables `habit_types` et `habit_logs` restent en base mais l'app ne les utilise plus.
 
 Stack : React + TypeScript + Vite, Tailwind CSS, Supabase (Postgres, Auth, Storage, Edge Functions), Claude (vision) pour l'analyse des repas par photo, API wger pour le catalogue d'exercices, catalogue calorique Yazio pour ancrer les estimations de repas sur des valeurs réelles.
 
 ## Fonctionnalités
 
 - **Auth** par e-mail (lien magique Supabase).
-- **Tableau de bord** : totaux caloriques, habitudes complétées, vues jour/semaine/mois, streak.
+- **Tableau de bord** : totaux caloriques, sommeil, santé, vues jour/semaine/mois.
 - **Sommeil** : coucher/lever, durée, qualité (1-5).
 - **Santé** : pas, fréquence cardiaque et oxygène (SpO₂) par jour, en saisie manuelle.
 - **Nutrition** : capture photo → analyse Claude vision → JSON structuré (aliments, calories, macros) → chaque aliment détecté est recherché dans le catalogue calorique Yazio (`foods`) pour remplacer l'estimation du modèle par une valeur réelle quand un match fiable est trouvé → correction manuelle possible (`user_adjusted`).
 - **Corriger une analyse photo** : changer les grammes, ajouter un aliment oublié, ou expliquer l'erreur à l'IA qui refait l'analyse.
 - **Reprendre un repas** : les repas récents se rajoutent à aujourd'hui en un geste (aliments compris), avec annulation.
 - **Sport** : catalogue d'exercices importé depuis wger, création de routines, génération automatique d'un programme (3 semaines × 4 séances) par Claude selon l'objectif de l'utilisateur, mode "séance en cours" (visuel, séries/reps ou timer, repos, barre de progression).
-- **Lecture / temps spirituel** : habitudes personnalisées (booléen ou quantité).
-- **Rappels** : notifications push (Web Push) aux heures de repas (7h30, 13h, 19h Africa/Nairobi par défaut) et aux horaires définis pour les autres habitudes.
+- **Rappels** : notifications push (Web Push) aux heures de repas (7h30, 13h, 19h Africa/Nairobi par défaut) et aux horaires que l'utilisateur ajoute.
 - **Poids & profil** : historique de poids, taille/âge/sexe/objectif.
 
 ## Mise en route

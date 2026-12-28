@@ -8,7 +8,6 @@ import {
   Moon,
   UtensilsCrossed,
   Dumbbell,
-  BookOpenText,
   Settings,
 } from 'lucide-react'
 
@@ -17,7 +16,6 @@ const NAV_ITEMS = [
   { to: '/sommeil', labelKey: 'nav.sleep', icon: Moon },
   { to: '/nutrition', labelKey: 'nav.nutrition', icon: UtensilsCrossed },
   { to: '/sport', labelKey: 'nav.sport', icon: Dumbbell },
-  { to: '/habitudes', labelKey: 'nav.habits', icon: BookOpenText },
   { to: '/profil', labelKey: 'nav.profile', icon: Settings },
 ]
 
@@ -32,7 +30,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <nav className="fixed inset-x-0 bottom-0 mx-auto max-w-lg border-t border-slate-800 bg-slate-950/95 pb-safe backdrop-blur">
-        <ul className="grid grid-cols-6">
+        <ul className="grid grid-cols-5">
           {NAV_ITEMS.map(({ to, labelKey, icon: Icon, end }) => (
             <li key={to}>
               <NavLink
