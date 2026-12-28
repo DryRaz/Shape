@@ -1,24 +1,13 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Camera, Database, Loader2, Search, Sparkles, Tag, Trash2, Upload, X } from 'lucide-react'
+import { Camera, Loader2, Search, Sparkles, Tag, Upload, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/lib/AuthContext'
 import { todayInTimezone } from '@/lib/date'
-import type { Food, MealItemSource, MealType } from '@/types/database'
-
-interface DetectedItem {
-  name: string
-  portion_g: number
-  calories: number
-  protein_g: number
-  carbs_g: number
-  fat_g: number
-  source: MealItemSource
-  food_id: string | null
-  matched_name?: string | null
-  category?: string | null
-}
+import { mergeCorrected, toEditable, withPortion, type DetectedItem, type EditableItem } from '@/lib/mealItems'
+import MealItemRow from '@/components/MealItemRow'
+import type { Food, MealType } from '@/types/database'
 
 type FoodSearchResult = Pick<
   Food,
@@ -51,6 +40,7 @@ interface LabelAnalysis {
 
 const SEARCH_DEBOUNCE_MS = 250
 const SEARCH_MIN_LENGTH = 2
+const CORRECTION_MAX_LENGTH = 500
 
 /** Mirrors public.normalize_food_name() in the DB: lowercase + accents stripped. */
 function normalizeFoodQuery(text: string): string {
@@ -87,6 +77,15 @@ function fileToBase64(file: File): Promise<string> {
   })
 }
 
+/** Enter in a helper field must not submit the whole meal. */
+function onEnter(action?: () => void) {
+  return (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    action?.()
+  }
+}
+
 export default function MealCapturePage() {
   const { t } = useTranslation()
   const { user, profile } = useAuth()
@@ -100,13 +99,14 @@ export default function MealCapturePage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
-  const [items, setItems] = useState<DetectedItem[]>([])
+  const [items, setItems] = useState<EditableItem[]>([])
   const [calories, setCalories] = useState('')
   const [protein, setProtein] = useState('')
   const [carbs, setCarbs] = useState('')
   const [fat, setFat] = useState('')
   const [userAdjusted, setUserAdjusted] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [correction, setCorrection] = useState('')
 
   const [searchQuery, setSearchQuery] = useState('')
   const [searching, setSearching] = useState(false)
@@ -150,16 +150,22 @@ export default function MealCapturePage() {
     }
   }, [searchQuery])
 
-  function updateItems(newItems: DetectedItem[]) {
+  function updateItems(newItems: EditableItem[]) {
     setItems(newItems)
+    // The totals below are derived from the items again, replacing any typed by hand.
+    setUserAdjusted(false)
     setCalories(String(Math.round(newItems.reduce((sum, it) => sum + it.calories, 0))))
     setProtein(String(Math.round(newItems.reduce((sum, it) => sum + it.protein_g, 0))))
     setCarbs(String(Math.round(newItems.reduce((sum, it) => sum + it.carbs_g, 0))))
     setFat(String(Math.round(newItems.reduce((sum, it) => sum + it.fat_g, 0))))
   }
 
-  function removeItem(index: number) {
-    updateItems(items.filter((_, i) => i !== index))
+  function removeItem(key: string) {
+    updateItems(items.filter((item) => item.key !== key))
+  }
+
+  function changePortion(key: string, portionG: number) {
+    updateItems(items.map((item) => (item.key === key ? withPortion(item, portionG) : item)))
   }
 
   function handleSelectFood(food: FoodSearchResult) {
@@ -183,7 +189,7 @@ export default function MealCapturePage() {
       matched_name: selectedFood.name,
       category: selectedFood.category,
     }
-    updateItems([...items, newItem])
+    updateItems([...items, toEditable(newItem)])
     setSelectedFood(null)
     setPortionInput('')
     setSearchQuery('')
@@ -198,6 +204,7 @@ export default function MealCapturePage() {
     setAnalysisError(null)
     setUserAdjusted(false)
     setItems([])
+    setCorrection('')
     setCalories('')
     setProtein('')
     setCarbs('')
@@ -211,9 +218,46 @@ export default function MealCapturePage() {
       })
       if (error) throw error
       if (data?.error) throw new Error(data.error)
-      updateItems(data.items ?? [])
+      updateItems((data.items ?? []).map(toEditable))
     } catch (err) {
-      setAnalysisError(err instanceof Error ? err.message : t('mealCapture.photoAnalysisError'))
+      console.error('Meal photo analysis failed', err)
+      setAnalysisError(t('mealCapture.photoAnalysisError'))
+    } finally {
+      setAnalyzing(false)
+    }
+  }
+
+  /** Analyses the same photo again, telling the model what it got wrong. The current items stay if it fails. */
+  async function handleCorrection() {
+    const text = correction.trim()
+    if (!photoFile || !text || analyzing) return
+    setAnalysisError(null)
+    setAnalyzing(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('analyze-meal-photo', {
+        body: {
+          imageBase64: await fileToBase64(photoFile),
+          mediaType: photoFile.type || 'image/jpeg',
+          language,
+          correction: text,
+          currentItems: items.map(({ name, portion_g, calories, protein_g, carbs_g, fat_g }) => ({
+            name,
+            portion_g,
+            calories,
+            protein_g,
+            carbs_g,
+            fat_g,
+          })),
+        },
+      })
+      if (error) throw error
+      const corrected: DetectedItem[] = data?.items ?? []
+      if (data?.error || corrected.length === 0) throw new Error(data?.error ?? 'Empty corrected analysis')
+      updateItems(mergeCorrected(items, corrected))
+      setCorrection('')
+    } catch (err) {
+      console.error('Meal photo correction failed', err)
+      setAnalysisError(t('mealCapture.refine.error'))
     } finally {
       setAnalyzing(false)
     }
@@ -270,7 +314,7 @@ export default function MealCapturePage() {
       matched_name: name,
       category: t('mealCapture.aiCatalogCategory'),
     }
-    updateItems([...items, newItem])
+    updateItems([...items, toEditable(newItem)])
     resetLabelForm()
   }
 
@@ -337,6 +381,86 @@ export default function MealCapturePage() {
       setSaving(false)
     }
   }
+
+  // Shared by the manual mode and by the corrections offered under an analysed photo.
+  const foodPicker = (
+    <div className="space-y-3">
+      <div>
+        <label className="label">{t('mealCapture.searchFoodLabel')}</label>
+        <div className="relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input
+            type="text"
+            className="input pl-9"
+            placeholder={t('mealCapture.searchPlaceholder')}
+            onKeyDown={onEnter()}
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              setSelectedFood(null)
+            }}
+          />
+        </div>
+      </div>
+
+      {searching && <p className="text-xs text-slate-500">{t('mealCapture.searching')}</p>}
+
+      {!searching && !selectedFood && searchQuery.trim().length >= SEARCH_MIN_LENGTH && searchResults.length === 0 && (
+        <p className="text-xs text-slate-500">{t('mealCapture.noFoodFound')}</p>
+      )}
+
+      {!selectedFood && searchResults.length > 0 && (
+        <ul className="card divide-y divide-slate-800 space-y-0 p-0">
+          {searchResults.map((food) => (
+            <li key={food.id}>
+              <button
+                type="button"
+                onClick={() => handleSelectFood(food)}
+                className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm text-slate-200">{food.name}</span>
+                  <span className="block truncate text-xs text-slate-500">{food.category}</span>
+                </span>
+                <span className="shrink-0 text-xs text-slate-400">{food.kcal_per_100g} kcal/100g</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {selectedFood && (
+        <div className="card space-y-3">
+          <div>
+            <p className="text-sm font-medium text-slate-100">{selectedFood.name}</p>
+            <p className="text-xs text-slate-500">
+              {selectedFood.category}
+              {selectedFood.subcategory ? ` · ${selectedFood.subcategory}` : ''}
+            </p>
+          </div>
+          <div>
+            <label className="label">{t('mealCapture.portionLabel')}</label>
+            <input
+              type="number"
+              inputMode="decimal"
+              className="input"
+              value={portionInput}
+              onKeyDown={onEnter(handleAddManualItem)}
+              onChange={(e) => setPortionInput(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setSelectedFood(null)} className="btn-ghost flex-1">
+              {t('common.cancel')}
+            </button>
+            <button type="button" onClick={handleAddManualItem} className="btn-primary flex-1">
+              {t('common.add')}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
 
   return (
     <div className="space-y-6">
@@ -520,76 +644,7 @@ export default function MealCapturePage() {
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            <div>
-              <label className="label">{t('mealCapture.searchFoodLabel')}</label>
-              <div className="relative">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                <input
-                  type="text"
-                  className="input pl-9"
-                  placeholder={t('mealCapture.searchPlaceholder')}
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value)
-                    setSelectedFood(null)
-                  }}
-                />
-              </div>
-            </div>
-
-            {searching && <p className="text-xs text-slate-500">{t('mealCapture.searching')}</p>}
-
-            {!selectedFood && searchResults.length > 0 && (
-              <ul className="card divide-y divide-slate-800 space-y-0 p-0">
-                {searchResults.map((food) => (
-                  <li key={food.id}>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectFood(food)}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm text-slate-200">{food.name}</span>
-                        <span className="block truncate text-xs text-slate-500">{food.category}</span>
-                      </span>
-                      <span className="shrink-0 text-xs text-slate-400">{food.kcal_per_100g} kcal/100g</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {selectedFood && (
-              <div className="card space-y-3">
-                <div>
-                  <p className="text-sm font-medium text-slate-100">{selectedFood.name}</p>
-                  <p className="text-xs text-slate-500">
-                    {selectedFood.category}
-                    {selectedFood.subcategory ? ` · ${selectedFood.subcategory}` : ''}
-                  </p>
-                </div>
-                <div>
-                  <label className="label">{t('mealCapture.portionLabel')}</label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    className="input"
-                    value={portionInput}
-                    onChange={(e) => setPortionInput(e.target.value)}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setSelectedFood(null)} className="btn-ghost flex-1">
-                    {t('common.cancel')}
-                  </button>
-                  <button type="button" onClick={handleAddManualItem} className="btn-primary flex-1">
-                    {t('common.add')}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          foodPicker
         )}
 
         {analysisError && (
@@ -606,35 +661,51 @@ export default function MealCapturePage() {
                   ` · ${t('mealCapture.newlyAdded', { count: items.filter((i) => i.source === 'new').length })}`}
               </p>
             </div>
-            <ul className="space-y-1">
-              {items.map((item, i) => (
-                <li key={i} className="flex items-center justify-between text-sm">
-                  <span className="flex items-center gap-2 text-slate-300">
-                    {item.source === 'catalog' ? (
-                      <Database size={14} className="shrink-0 text-brand-400" />
-                    ) : item.source === 'new' ? (
-                      <Sparkles size={14} className="shrink-0 text-amber-400" />
-                    ) : item.source === 'label' ? (
-                      <Tag size={14} className="shrink-0 text-indigo-400" />
-                    ) : (
-                      <Sparkles size={14} className="shrink-0 text-slate-500" />
-                    )}
-                    {item.name} <span className="text-slate-500">· {item.portion_g}g</span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="text-slate-400">{Math.round(item.calories)} kcal</span>
-                    <button
-                      type="button"
-                      onClick={() => removeItem(i)}
-                      className="text-slate-600 hover:text-red-400"
-                      aria-label={t('mealCapture.removeItem', { name: item.name })}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </span>
-                </li>
+            <ul className="divide-y divide-slate-800">
+              {items.map((item) => (
+                <MealItemRow
+                  key={item.key}
+                  item={item}
+                  disabled={analyzing}
+                  onPortionChange={(portionG) => changePortion(item.key, portionG)}
+                  onRemove={() => removeItem(item.key)}
+                />
               ))}
             </ul>
+          </div>
+        )}
+
+        {entryMode === 'photo' && previewUrl && !analyzing && (
+          <div className="card space-y-4">
+            <div>
+              <p className="text-sm font-medium text-slate-200">{t('mealCapture.refine.title')}</p>
+              <p className="text-xs text-slate-500">{t('mealCapture.refine.hint')}</p>
+            </div>
+            <div className="space-y-2">
+              <label className="label" htmlFor="meal-correction">
+                {t('mealCapture.refine.correctionLabel')}
+              </label>
+              <input
+                id="meal-correction"
+                type="text"
+                className="input"
+                maxLength={CORRECTION_MAX_LENGTH}
+                placeholder={t('mealCapture.refine.correctionPlaceholder')}
+                value={correction}
+                onChange={(e) => setCorrection(e.target.value)}
+                onKeyDown={onEnter(handleCorrection)}
+              />
+              <button
+                type="button"
+                onClick={handleCorrection}
+                disabled={!correction.trim()}
+                className="btn-secondary w-full"
+              >
+                <Sparkles size={16} />
+                {t('mealCapture.refine.submit')}
+              </button>
+            </div>
+            {foodPicker}
           </div>
         )}
 

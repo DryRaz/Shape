@@ -63,7 +63,17 @@
     "labelAnalysisError": "Impossible de lire cette étiquette. Réessayez ou saisissez les valeurs manuellement.",
     "saveError": "Erreur lors de l'enregistrement du repas.",
     "labelDefaultProductName": "Produit (étiquette)",
-    "aiCatalogCategory": "Divers"
+    "aiCatalogCategory": "Divers",
+    "portionOf": "Portion de {{name}} en grammes",
+    "noFoodFound": "Aucun aliment trouvé. Essayez un autre nom.",
+    "refine": {
+      "title": "Corriger le résultat",
+      "hint": "Changez les grammes ou retirez un aliment dans la liste, ou complétez ci-dessous.",
+      "correctionLabel": "Expliquer à l'IA",
+      "correctionPlaceholder": "Ex. Il manque l'avocat, et c'est du poisson",
+      "submit": "Refaire l'analyse",
+      "error": "La correction n'a pas abouti. Votre liste n'a pas changé : réessayez ou ajoutez l'aliment ci-dessous."
+    }
   },
   "activityLevel": {
     "sedentary": "Sédentaire (peu ou pas de sport)",
@@ -290,6 +300,14 @@
       "lunch": "Déjeuner",
       "dinner": "Dîner",
       "snack": "Collation"
+    },
+    "repeat": {
+      "title": "Reprendre un repas",
+      "action": "Ajouter à aujourd'hui : {{name}}",
+      "added": "Ajouté à aujourd'hui · {{type}}",
+      "undo": "Annuler",
+      "error": "Le repas n'a pas été ajouté. Réessayez.",
+      "undoError": "L'annulation a échoué. Réessayez."
     }
   },
   "sleep": {

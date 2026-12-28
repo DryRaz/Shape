@@ -5,6 +5,7 @@ import { Camera, ChevronDown, Database, Flame, Sparkles } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/lib/AuthContext'
 import RangeSwitcher from '@/components/RangeSwitcher'
+import RecentMeals from '@/components/RecentMeals'
 import { displayDate, isoDate, rangeFor, todayInTimezone, type RangeKind } from '@/lib/date'
 import type { Meal as MealType, MealItem, MealType as MealKind } from '@/types/database'
 
@@ -25,6 +26,8 @@ export default function NutritionPage() {
   const [loading, setLoading] = useState(true)
   const [mealItems, setMealItems] = useState<Record<string, MealItem[]>>({})
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+
+  const [reloadKey, setReloadKey] = useState(0)
 
   const range = useMemo(() => rangeFor(kind, anchor, timezone), [kind, anchor, timezone])
   const startIso = isoDate(range.start)
@@ -50,7 +53,7 @@ export default function NutritionPage() {
     return () => {
       cancelled = true
     }
-  }, [user, startIso, endIso])
+  }, [user, startIso, endIso, reloadKey])
 
   useEffect(() => {
     if (meals.length === 0) {
@@ -82,6 +85,12 @@ export default function NutritionPage() {
       else next.add(mealId)
       return next
     })
+  }
+
+  // The repeated meal goes to today, so bring today into view.
+  function handleMealRepeated() {
+    setAnchor(todayInTimezone(timezone))
+    setReloadKey((k) => k + 1)
   }
 
   const totalCalories = meals.reduce((s, m) => s + (m.estimated_calories ?? 0), 0)
@@ -124,6 +133,8 @@ export default function NutritionPage() {
           </p>
         </div>
       </div>
+
+      {user && <RecentMeals userId={user.id} timezone={timezone} onChange={handleMealRepeated} />}
 
       {loading ? (
         <p className="py-8 text-center text-sm text-slate-500">{t('common.loading')}</p>
