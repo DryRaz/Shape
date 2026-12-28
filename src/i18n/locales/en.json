@@ -290,6 +290,14 @@
       "lunch": "Lunch",
       "dinner": "Dinner",
       "snack": "Snack"
+    },
+    "repeat": {
+      "title": "Repeat a meal",
+      "action": "Add to today: {{name}}",
+      "added": "Added to today · {{type}}",
+      "undo": "Undo",
+      "error": "The meal was not added. Try again.",
+      "undoError": "Could not undo. Try again."
     }
   },
   "sleep": {

@@ -290,6 +290,14 @@
       "lunch": "Déjeuner",
       "dinner": "Dîner",
       "snack": "Collation"
+    },
+    "repeat": {
+      "title": "Reprendre un repas",
+      "action": "Ajouter à aujourd'hui : {{name}}",
+      "added": "Ajouté à aujourd'hui · {{type}}",
+      "undo": "Annuler",
+      "error": "Le repas n'a pas été ajouté. Réessayez.",
+      "undoError": "L'annulation a échoué. Réessayez."
     }
   },
   "sleep": {
